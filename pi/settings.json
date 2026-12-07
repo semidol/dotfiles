@@ -29,11 +29,9 @@
   "editorPaddingX": 1,
   "externalEditor": "nvim",
   "enabledModels": [
-    "kimi-coding/k3.1-pro:max",
-    "opencode-go/gemini-4-argon:high",
-    "opencode-go/kimi-k3.1-pro:max",
-    "opencode-go/mimo-v2.6-pro",
     "opencode-go/deepseek-v4.1-flash:max",
-    "opencode-go/muse-spark-1.3-contributor:xhigh"
+    "opencode-go/minimax-m4:high",
+    "openai-codex/gpt-6.2-sol:max",
+    "openai-codex/gpt-6.2-astra:max"
   ]
 }
