@@ -59,6 +59,12 @@ link_pi_config() {
   ln -sfn "${DOTFILES}/pi/themes" "${PI_HOME}/themes"
   rm -rf "${PI_HOME}/skills"
   ln -sfn "${DOTFILES}/pi/skills" "${PI_HOME}/skills"
+  # Extensions are linked one file at a time: the directory also holds
+  # extensions that exist only on this machine.
+  mkdir -p "${PI_HOME}/extensions"
+  for extension in "${DOTFILES}"/pi/extensions/*.ts; do
+    ln -sf "${extension}" "${PI_HOME}/extensions/$(basename "${extension}")"
+  done
 
   if command -v pi >/dev/null 2>&1; then
     pi update --extensions

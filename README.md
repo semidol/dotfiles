@@ -16,15 +16,15 @@ coding agents.
 | `tmux/` | tmux config and session helpers | `~/.config/tmux` | VM |
 | `agenmux/` | agenmux sidebar settings | `~/.config/agenmux/config.toml` | VM |
 | `nvim/` | Neovim config | `~/.config/nvim` | VM |
-| `pi/` | Pi settings, compact-tools config, themes and skills | `~/.pi/agent/*` | VM |
+| `pi/` | Pi settings, compact-tools config, themes, skills and extensions | `~/.pi/agent/*` | VM |
 | `bin/` | Utilities, each described in its header | `~/bin` | both |
 
 ## Setup
 
 VM: `lima/setup-vm.sh` on the host creates the VM and runs
 `lima/bootstrap-dotfiles.sh` inside it. See [lima/README.md](lima/README.md).
-Pi's settings are copied because Pi updates them at runtime; its themes and
-personal skills are symlinked. See [pi/README.md](pi/README.md).
+Pi's settings are copied because Pi updates them at runtime; its themes,
+personal skills and extensions are symlinked. See [pi/README.md](pi/README.md).
 
 Host: no installer, symlink the host configs by hand:
 
