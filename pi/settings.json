@@ -26,6 +26,11 @@
       ]
     }
   ],
+  "subagents": {
+    "agentScanDirs": [
+      "~/dotfiles/pi/agents"
+    ]
+  },
   "editorPaddingX": 1,
   "externalEditor": "nvim",
   "enabledModels": [
