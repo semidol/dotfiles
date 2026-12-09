@@ -27,6 +27,7 @@
     }
   ],
   "subagents": {
+    "disableBuiltins": true,
     "agentScanDirs": [
       "~/dotfiles/pi/agents"
     ]
