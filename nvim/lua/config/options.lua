@@ -28,6 +28,15 @@ vim.o.scrolloff = 10
 vim.o.confirm = true
 vim.o.clipboard = 'unnamedplus'
 
+-- Spell checking everywhere: Russian and US English.
+vim.o.spell = true
+vim.opt.spelllang = { 'ru', 'en_us' }
+
+-- Personal dictionary for zg/zw. The directory must exist, so create it on startup.
+local spellfile = vim.fn.stdpath 'config' .. '/spell/user.utf-8.add'
+vim.fn.mkdir(vim.fn.fnamemodify(spellfile, ':h'), 'p')
+vim.opt.spellfile = spellfile
+
 -- Normal-mode commands work in the Russian layout: each Cyrillic letter
 -- acts as the Latin key at the same position. Insert and command-line
 -- modes still type whatever the OS layout produces. Mappings are
