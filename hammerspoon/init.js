@@ -26,6 +26,64 @@ function aerospace(args) {
 	);
 }
 
+// The focused workspace, as last reported by the `aerospace subscribe` stream
+// started below. It is null while the stream has not delivered an event yet.
+let focusedWorkspace = null;
+
+// One long-lived CLI process instead of one per keypress: AeroSpace pushes the
+// focused workspace over the connection, so a toggle reads it from memory
+// instead of waiting for a process to start and answer.
+function watchFocusedWorkspace() {
+	let pending = "";
+
+	hs.task
+		.create(
+			"/bin/sh",
+			["-c", AEROSPACE + "subscribe focus-changed focused-workspace-changed"],
+			(exitCode, reason) => {
+				// The stream ends when AeroSpace quits or restarts. Until the new
+				// stream reports something, keypresses fall back to the CLI.
+				focusedWorkspace = null;
+				console.error(
+					`aerospace subscribe ended (${reason}, ${exitCode}), reconnecting`
+				);
+				hs.timer.doAfter(1, watchFocusedWorkspace);
+			},
+			null,
+			(stream, data) => {
+				if (stream !== "stdout") {
+					console.error("aerospace subscribe: " + data.trim());
+					return;
+				}
+
+				// Output arrives in chunks, so keep the trailing partial line.
+				pending += data;
+				const lines = pending.split("\n");
+				pending = lines.pop();
+
+				for (const line of lines) {
+					try {
+						const event = JSON.parse(line);
+						if (typeof event.workspace === "string") {
+							focusedWorkspace = event.workspace;
+						}
+					} catch (error) {
+						console.error("aerospace subscribe: " + line);
+					}
+				}
+			}
+		)
+		.start();
+}
+
+// The stream is the fast path; the CLI call covers the moment before its first
+// event and the periods when it is down.
+function currentWorkspace() {
+	return focusedWorkspace
+		? Promise.resolve(focusedWorkspace)
+		: aerospace("list-workspaces --focused").catch(() => "");
+}
+
 // { id, workspace } of a pane as AeroSpace sees it, or null. The listing is not
 // filtered by app id because the flag for that changed name across AeroSpace
 // versions; the window list itself is small enough to scan.
@@ -124,41 +182,41 @@ function showPane(pane) {
 function togglePane(pane) {
 	if (!pane.win) createPane(pane);
 
-	aerospace("list-workspaces --focused")
-		.catch(() => "")
-		.then((workspace) => {
-			if (!workspace) return;
+	currentWorkspace().then((workspace) => {
+		if (!workspace) return;
 
-			// The pane is in front of this workspace: the press is a close. AeroSpace
-			// forgets the window on hide, so the remembered id goes with it.
-			if (pane.visible && pane.workspace === workspace) {
-				pane.visible = false;
-				pane.windowId = undefined;
-				pane.win.hide();
-				return;
-			}
+		// The pane is in front of this workspace: the press is a close. AeroSpace
+		// forgets the window on hide, so the remembered id goes with it.
+		if (pane.visible && pane.workspace === workspace) {
+			pane.visible = false;
+			pane.windowId = undefined;
+			pane.win.hide();
+			return;
+		}
 
-			pane.windowBeforeOpen = hs.window.focusedWindow();
+		pane.windowBeforeOpen = hs.window.focusedWindow();
 
-			// A pane that is only hidden and already belongs here needs no command
-			// at all: the workspace AeroSpace would restore it to is the one it is
-			// shown on.
-			if (!pane.visible && pane.workspace === workspace) {
-				showPane(pane);
-				learnWindowId(pane);
-				return;
-			}
+		// A pane that is only hidden and already belongs here needs no command
+		// at all: the workspace AeroSpace would restore it to is the one it is
+		// shown on.
+		if (!pane.visible && pane.workspace === workspace) {
+			showPane(pane);
+			learnWindowId(pane);
+			return;
+		}
 
-			// A pane left on another workspace sits in a corner there, so it has to
-			// belong to the focused one before it is shown.
-			movePane(pane, workspace).then((placed) => {
-				pane.workspace = placed ? workspace : null;
-				showPane(pane);
-				learnWindowId(pane);
-			});
+		// A pane left on another workspace sits in a corner there, so it has to
+		// belong to the focused one before it is shown.
+		movePane(pane, workspace).then((placed) => {
+			pane.workspace = placed ? workspace : null;
+			showPane(pane);
+			learnWindowId(pane);
 		});
+	});
 }
 
 for (const pane of panes) {
 	hs.hotkey.bind(["cmd", "alt", "ctrl"], pane.key, () => togglePane(pane), null, null);
 }
+
+watchFocusedWorkspace();
