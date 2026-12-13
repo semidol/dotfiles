@@ -4,10 +4,11 @@
  * Pi's built-in footer hardcodes context as "3.5%/500k", and no setting changes
  * it, so this extension replaces the footer with a close copy that shows
  * "18k/500k". Everything else mirrors the built-in footer: cwd with git branch
- * and session name, session input/output token totals and cost, the model and
- * thinking level on the right, and statuses set via ctx.ui.setStatus() below.
- * Cache statistics (R/W/CH) are intentionally left out. Context color still
- * follows the percentage (warning above 70%, error above 90%).
+ * and session name, session cost, the model and thinking level on the right,
+ * and statuses set via ctx.ui.setStatus() below. Cache statistics (R/W/CH)
+ * and session input/output token totals (↑/↓) are intentionally left out.
+ * Context color still follows the percentage (warning above 70%, error above
+ * 90%).
  *
  * The built-in footer lives in dist/modes/interactive/components/footer.js in
  * the pi package; keep this port in sync when a new Pi version adds features
@@ -18,14 +19,10 @@ import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
 type TokenUsage = {
-	input: number;
-	output: number;
 	cost: { total: number };
 };
 
 type Totals = {
-	input: number;
-	output: number;
 	cost: number;
 };
 
@@ -55,10 +52,8 @@ function sanitizeStatusText(text: string): string {
 }
 
 function collectTotals(entries: readonly SessionEntry[]): Totals {
-	const totals: Totals = { input: 0, output: 0, cost: 0 };
+	const totals: Totals = { cost: 0 };
 	const add = (usage: TokenUsage) => {
-		totals.input += usage.input;
-		totals.output += usage.output;
 		totals.cost += usage.cost.total;
 	};
 
@@ -121,8 +116,6 @@ export default function contextTokensFooter(pi: ExtensionAPI) {
 					if (sessionName) pwd = `${pwd} • ${sessionName}`;
 
 					const stats: string[] = [];
-					if (totals.input) stats.push(`↑${formatTokens(totals.input)}`);
-					if (totals.output) stats.push(`↓${formatTokens(totals.output)}`);
 
 					const usingSubscription = ctx.model?.provider === "kimi-coding";
 					if (totals.cost || usingSubscription) {
