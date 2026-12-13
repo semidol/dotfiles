@@ -1,6 +1,16 @@
 # Place a copy of this config to ~/.aerospace.toml
 # After that, you can edit ~/.aerospace.toml to your liking
 
+# Config version for compatibility and deprecations
+# See: https://nikitabobko.github.io/AeroSpace/guide#config-version
+config-version = 2
+
+# Workspaces that stay alive even when they contain no windows.
+# Since 'config-version = 2' the fallback is an empty array (in v1 it was
+# inferred from the bindings), so list them explicitly. Both
+# 'after-startup-command' and the Hammerspoon integration rely on S and D.
+persistent-workspaces = ['A', 'D', 'F', 'G', 'S']
+
 # You can use it to add commands that run after AeroSpace startup.
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
 after-startup-command = [
@@ -12,6 +22,10 @@ after-startup-command = [
 
 # Start AeroSpace at login
 start-at-login = false
+
+# Automatically reload the config when the config file is saved.
+# After setting this to true, reload once manually to start the auto-reloading.
+auto-reload-config = true
 
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
 enable-normalization-flatten-containers = true
@@ -41,6 +55,9 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 # Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
 # Also see: https://nikitabobko.github.io/AeroSpace/goodies#disable-hide-app
 automatically-unhide-macos-hidden-apps = false
+
+# Focus the window under the mouse cursor
+focus-follows-mouse.enabled = true
 
 # Possible values: (qwerty|dvorak|colemak)
 # See https://nikitabobko.github.io/AeroSpace/guide#key-mapping
