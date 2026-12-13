@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Mounts the home directory of a Lima VM on the host as ~/vm.
+#
+# Saving a download straight into the VM then takes no command: the guest
+# filesystem shows up in Finder like any other volume. The transport is SFTP
+# over the SSH connection Lima already provides, so nothing is installed in
+# the guest and it gains no reach into the host.
+#
+# The FSKit backend is used so that no kernel extension has to be loaded.
+# macFUSE asks once for its file system extension to be enabled in System
+# Settings; after that, mounting is silent. sshfs warns "failed to set
+# FD_CLOEXEC on fuse device" every time, which is expected with that backend.
+#
+# Unmount before stopping the VM, otherwise the volume stays behind as a dead
+# mount that hangs whatever touches it: umount ~/vm
+set -euo pipefail
+
+readonly DEFAULT_INSTANCE="dev"
+readonly MOUNT_POINT="${HOME}/vm"
+readonly VOLUME_NAME="vm"
+
+usage() {
+  cat <<'EOF'
+usage: vm-mount [instance]
+
+Mounts the home directory of a running Lima VM on ~/vm (default instance: dev).
+
+Unmount with: umount ~/vm
+EOF
+}
+
+die() {
+  echo >&2 "vm-mount: $1"
+  exit 1
+}
+
+require_sshfs() {
+  command -v sshfs >/dev/null 2>&1 ||
+    die "sshfs is not installed, install it with: brew install --cask sshfs-mac"
+}
+
+require_running_instance() {
+  local instance="$1" status
+
+  status="$(limactl list "$instance" --format '{{.Status}}' 2>/dev/null)" ||
+    die "no such Lima instance: ${instance}"
+
+  [[ "$status" == "Running" ]] ||
+    die "Lima instance ${instance} is ${status,,}, start it with: limactl start ${instance}"
+}
+
+# Piping mount into grep would let SIGPIPE decide the exit status under
+# pipefail, so the whole table is compared as one string instead.
+is_mounted() {
+  local mounts
+  mounts="$(mount)"
+  [[ "$mounts" == *" on ${MOUNT_POINT} ("* ]]
+}
+
+main() {
+  case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+  esac
+
+  local instance="${1:-$DEFAULT_INSTANCE}"
+
+  require_sshfs
+  require_running_instance "$instance"
+
+  if is_mounted; then
+    echo "already mounted on ${MOUNT_POINT}"
+    return 0
+  fi
+
+  mkdir -p "$MOUNT_POINT"
+
+  local ssh_config host
+  ssh_config="$(limactl list "$instance" --format '{{.SSHConfigFile}}')"
+  [[ -n "$ssh_config" ]] || die "no SSH config for Lima instance ${instance}"
+  host="$(awk '/^Host /{print $2; exit}' "$ssh_config")"
+  [[ -n "$host" ]] || die "no host entry in ${ssh_config}"
+
+  # Without a path after the colon sshfs mounts the remote home directory.
+  # ServerAliveInterval lets ssh notice a stopped VM instead of hanging every
+  # process that touches the volume, and reconnect brings the mount back once
+  # the VM is up again.
+  sshfs -F "$ssh_config" "${host}:" "$MOUNT_POINT" \
+    -o backend=fskit \
+    -o "volname=${VOLUME_NAME}" \
+    -o follow_symlinks \
+    -o reconnect \
+    -o ServerAliveInterval=15
+
+  is_mounted || die "sshfs reported success but ${MOUNT_POINT} is not mounted"
+
+  echo "mounted ${instance} on ${MOUNT_POINT}"
+}
+
+main "$@"

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Opens the apps for a work session, then brings up the dev VM and mounts its
+# filesystem on ~/vm. Starting the VM takes a while, so the apps go first.
 
 open -a WezTerm
 open -a Telegram
@@ -7,3 +9,12 @@ open -a AeroSpace
 open -a "Hammerspoon 2"
 open -a "Scroll Reverser"
 open -a pomodorome
+
+# An app that is not installed must not keep the VM from starting, so the
+# strict mode only covers the part that has to succeed.
+set -euo pipefail
+
+readonly INSTANCE="${1:-dev}"
+
+limactl start "$INSTANCE"
+"$(dirname "$0")/vm-mount" "$INSTANCE"
