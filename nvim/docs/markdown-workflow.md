@@ -70,6 +70,18 @@ not everything Mermaid.js can render. Another text-based option is
 which uses the `termaid` CLI, with `:MermaidToggle` to switch back to the
 source and `:MermaidFloat` for a scrollable preview.
 
+**Width is the practical limit of `ascii-mermaid`.** Diagrams that are
+not especially large already run past the available area, which is
+inconvenient: the renderer has no maximum width, scaling, or wrapping, and
+the Lua layer passes only
+[`use_ascii`, `padding_x`, and `padding_y`](https://github.com/kais-radwan/ascii-mermaid#configuration)
+to the engine. In a test on December 10, 2026, a five-node `graph LR`
+flowchart measured 46 columns at the default `padding_x = 2`, 44 at `1`, and
+42 at `0` (boxes touching); `graph TD` measured 25 columns but 23 lines
+instead of 11. The ASCII and Unicode styles are equally wide, and
+`display_mode` does not change the width. What helps is switching the
+direction, shortening labels, lowering `padding_x`, or widening the window.
+
 **For graphical diagrams inside Neovim, try
 [`Snacks.image`](https://github.com/folke/snacks.nvim/blob/main/docs/image.md).**
 It converts [fenced Mermaid blocks](https://github.com/folke/snacks.nvim/blob/main/queries/markdown/images.scm)
